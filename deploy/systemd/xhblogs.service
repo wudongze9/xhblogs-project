@@ -1,0 +1,25 @@
+[Unit]
+Description=XHBlogs public Next.js application
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=xhblogs
+Group=xhblogs
+WorkingDirectory=/srv/xhblogs
+Environment=NODE_ENV=production
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=/etc/xhblogs.env
+ExecStart=/usr/local/bin/npm start -- -p 3000 -H 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/xhblogs/.next /var/lib/xhblogs
+
+[Install]
+WantedBy=multi-user.target

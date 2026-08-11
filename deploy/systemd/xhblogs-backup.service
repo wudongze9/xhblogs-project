@@ -1,0 +1,18 @@
+[Unit]
+Description=XHBlogs SQLite backup and media cleanup
+After=xhblogs.service
+
+[Service]
+Type=oneshot
+User=xhblogs
+Group=xhblogs
+WorkingDirectory=/srv/xhblogs
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/xhblogs.env
+ExecStart=/usr/local/bin/node /srv/xhblogs/scripts/backupCms.mjs
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/xhblogs
