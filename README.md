@@ -14,7 +14,9 @@
 
 </div>
 
-![幻想主题首页](docs/images/home-dark.png)
+[![幻想主题首页](docs/images/home-fantasy.png)](docs/images/home-fantasy.png)
+
+<p align="center"><sub>点击图片可查看 1920 × 945 原图</sub></p>
 
 ## 为什么做这个项目
 
@@ -32,29 +34,61 @@
 
 首页支持「幻想」与「暖简」两种完整视觉方案，而不是简单切换颜色。主题状态会保留，并贯穿导航、内容卡片、播放器和环境效果。
 
-| 幻想主题 | 暖简主题 |
-| --- | --- |
-| ![幻想主题首页](docs/images/home-dark.png) | ![暖简主题首页](docs/images/home-warm.png) |
+<details open>
+<summary><strong>幻想主题</strong> · 深空色彩、流萤与沉浸式内容仪表盘</summary>
+
+[![幻想主题首页](docs/images/home-fantasy.png)](docs/images/home-fantasy.png)
+
+</details>
+
+<details>
+<summary><strong>暖简主题</strong> · 明亮留白、天气卡片与杂志式内容布局</summary>
+
+[![暖简主题首页](docs/images/home-warm.png)](docs/images/home-warm.png)
+
+</details>
 
 ### 忆航星域
 
 把文章、杂谈、说说、照片和留言转化成成长经验与星域档案。「忆晶培育舱」用于回望创作轨迹，「帝江号档案舰」则通过五个舰体舱区浏览真实内容。
 
-![忆航星域与帝江号档案舰](docs/images/yihang-archive.png)
+#### 忆晶培育舱
+
+文章、杂谈与说说会随月份凝结为不同颜色的忆晶。它既是创作成长的可视化，也是进入当月内容的另一条路径。
+
+| 日间培育舱 | 夜间培育舱 |
+| --- | --- |
+| [![日间忆晶培育舱](docs/images/crystal-nursery-light.png)](docs/images/crystal-nursery-light.png) | [![夜间忆晶培育舱](docs/images/crystal-nursery-dark.png)](docs/images/crystal-nursery-dark.png) |
+
+#### 帝江号档案舰
+
+选择研究甲板、通讯舰岛、观测雷达、访客接收舱或机库收藏，即可沿舰体标记查阅对应档案。
+
+[![忆航星域与帝江号档案舰](docs/images/yihang-archive.png)](docs/images/yihang-archive.png)
 
 ### 无需第三方登录的站内评论
 
 访客无需注册 GitHub 即可参与讨论；系统提供匿名访客、作者标识、回复、风险审核、限流和访客自助删除能力。
 
-![站内原生评论](docs/images/native-comments.png)
+评论系统同样适配两套视觉主题，表单、回复关系和作者标识在日间与夜间都保持清晰。
 
-### 音乐与照片墙
-
-音乐播放器支持歌单、进度记忆和全站持续播放；照片墙提供搜索、相册与沉浸式展示。
-
-| 云端音乐 | 光影画廊 |
+| 日间评论 | 夜间评论 |
 | --- | --- |
-| ![云端音乐](docs/images/music.png) | ![照片墙](docs/images/photowall.png) |
+| [![日间站内评论](docs/images/comments-light.png)](docs/images/comments-light.png) | [![夜间站内评论](docs/images/comments-dark.png)](docs/images/comments-dark.png) |
+
+### 云端音乐
+
+播放器包含唱片封面、歌词 / 歌单切换、搜索与全局播放条；歌曲、播放进度和播放状态会在页面切换与刷新后恢复。
+
+[![云端音乐与歌单](docs/images/music-light.png)](docs/images/music-light.png)
+
+### 光影画廊
+
+照片墙不只是规则网格，而是用相片堆叠、环境背景、主题动画和搜索构成沉浸式画廊；日间与夜间拥有不同氛围。
+
+| 日间画廊 | 夜间画廊 |
+| --- | --- |
+| [![日间光影画廊](docs/images/photowall-light.png)](docs/images/photowall-light.png) | [![夜间光影画廊](docs/images/photowall-dark.png)](docs/images/photowall-dark.png) |
 
 ## 主要能力
 

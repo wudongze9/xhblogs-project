@@ -59,20 +59,30 @@ github.com/wudongze9/xhblogs-project
 
 ## 配图顺序
 
-建议发布 6 张，前 3 张决定读者是否继续滑动：
+小红书单篇最多可放 9 张图，建议从下面 10 张高清原图中选 9 张。前 3 张决定读者是否继续滑动：
 
-1. `docs/images/yihang-archive.png`  
+1. `docs/images/yihang-archive.png`
    封面主图。配字：**“我把个人博客做成了一艘宇宙档案舰”**。
-2. `docs/images/home-dark.png`  
+2. `docs/images/home-fantasy.png`
    展示幻想主题。配字：**“不只是文章列表，而是自己的数字空间”**。
-3. `docs/images/home-warm.png`  
+3. `docs/images/home-warm.png`
    与第二张形成反差。配字：**“同一内容，两套完整主题”**。
-4. `docs/images/native-comments.png`  
-   配字：**“无需 GitHub 登录的站内评论”**。
-5. `docs/images/music.png`  
+4. `docs/images/crystal-nursery-light.png`
+   配字：**“文章会在这里凝结成忆晶”**。
+5. `docs/images/crystal-nursery-dark.png`
+   配字：**“创作记录也可以拥有自己的世界观”**。
+6. `docs/images/music-light.png`
    配字：**“音乐会跨页面继续播放”**。
-6. `docs/images/photowall.png`  
-   配字：**“照片、说说、杂谈都能被好好收藏”**。
+7. `docs/images/comments-light.png`
+   配字：**“无需 GitHub 登录的站内评论”**。
+8. `docs/images/comments-dark.png`
+   配字：**“评论和回复也完整适配双主题”**。
+9. `docs/images/photowall-light.png`
+   配字：**“日间的光影画廊”**。
+10. `docs/images/photowall-dark.png`
+   配字：**“切到夜间，照片墙会变成另一种氛围”**。
+
+如果只发 9 张，建议删掉第 8 张夜间评论，保留照片墙的日夜对照，整体视觉变化会更明显。
 
 最后一张也可以后续单独制作 GitHub 引导图，文案建议：
 
