@@ -2,18 +2,18 @@
 "use client";
 
 import { useMemo } from 'react';
-import { deterministicUnit } from '@/lib/deterministic-random';
+import { deterministicCss, deterministicUnit } from '@/lib/deterministic-random';
 
 export default function WeatherEffect() {
   const particles = useMemo(() => {
     // 随机生成 30 个漂浮的星尘粒子
     const newParticles = Array.from({ length: 30 }).map((_, i) => ({
       id: i,
-      left: `${deterministicUnit(i, 0) * 100}%`,
-      duration: `${deterministicUnit(i, 1) * 15 + 10}s`, // 下落时间在 10-25 秒之间
-      delay: `${deterministicUnit(i, 2) * -20}s`, // 负数延迟，保证一进页面屏幕上就已经有粒子了
-      opacity: deterministicUnit(i, 3) * 0.5 + 0.1,
-      size: deterministicUnit(i, 4) * 3 + 2, // 粒子大小 2px 到 5px
+      left: deterministicCss(deterministicUnit(i, 0) * 100, '%'),
+      duration: deterministicCss(deterministicUnit(i, 1) * 15 + 10, 's'),
+      delay: deterministicCss(deterministicUnit(i, 2) * -20, 's'),
+      opacity: deterministicCss(deterministicUnit(i, 3) * 0.5 + 0.1),
+      size: deterministicCss(deterministicUnit(i, 4) * 3 + 2, 'px'),
     }));
     return newParticles;
   }, []);
@@ -46,8 +46,8 @@ export default function WeatherEffect() {
           className="cyber-particle"
           style={{
             left: p.left,
-            width: `${p.size}px`,
-            height: `${p.size}px`,
+            width: p.size,
+            height: p.size,
             animationDuration: p.duration,
             animationDelay: p.delay,
             opacity: p.opacity,

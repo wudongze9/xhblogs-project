@@ -43,7 +43,7 @@ export default function CreativeWorkshopClient({ initialOverview }: { initialOve
     setLoadingMonth(true);
     try {
       const response = await fetch(`/api/tree/overview?month=${encodeURIComponent(month)}`, { cache: 'no-store' });
-      if (!response.ok) throw new Error('无法读取该月份的灵境档案');
+      if (!response.ok) throw new Error('无法读取该月份的忆航档案');
       setOverview(await response.json());
     } finally {
       setLoadingMonth(false);
@@ -63,11 +63,11 @@ export default function CreativeWorkshopClient({ initialOverview }: { initialOve
       <Navbar />
       <PageTransition>
         <main className="tree-shell">
-          <section className="tree-command-card" aria-label="灵境航行档案">
+          <section className="tree-command-card" aria-label="忆航星域档案">
             <div className="tree-command-title">
-              <span className="tree-kicker">LINGJING NAVIGATION ARCHIVE</span>
-              <h1><Sparkles />灵境</h1>
-              <p>把每一次创作封存为记忆，让灵感沿着帝江号的航迹继续生长。</p>
+              <span className="tree-kicker">MEMORY VOYAGE ARCHIVE</span>
+              <h1><Sparkles />忆航星域</h1>
+              <p>让创作凝结为忆晶，由帝江号载入星图，在时间航迹中持续生长。</p>
             </div>
 
             <div className="tree-command-progress">
@@ -87,9 +87,9 @@ export default function CreativeWorkshopClient({ initialOverview }: { initialOve
             </div>
 
             <div className="tree-command-actions">
-              <div className="tree-mode-switch" aria-label="灵境模式">
-                <button className={mode === 'alchemy' ? 'active' : ''} onClick={() => changeMode('alchemy')}><Beaker />记忆炼金室</button>
-                <button className={mode === 'carrier' ? 'active' : ''} onClick={() => changeMode('carrier')}><Rocket />帝江号舰船</button>
+              <div className="tree-mode-switch" aria-label="忆航星域模式">
+                <button className={mode === 'alchemy' ? 'active' : ''} onClick={() => changeMode('alchemy')}><Beaker />忆晶培育舱</button>
+                <button className={mode === 'carrier' ? 'active' : ''} onClick={() => changeMode('carrier')}><Rocket />帝江号档案舰</button>
               </div>
               <label className="tree-month-select"><CalendarDays /><select aria-label="航行月份" value={overview.month} disabled={loadingMonth} onChange={event => changeMonth(event.target.value)}>{overview.availableMonths.map(month => <option key={month}>{month}</option>)}</select></label>
               <button className="tree-codex-button" onClick={() => setCatalogOpen(true)}><Award />徽章图鉴</button>

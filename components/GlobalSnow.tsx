@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useMemo, useSyncExternalStore } from "react";
-import { deterministicUnit } from '@/lib/deterministic-random';
+import { deterministicCss, deterministicUnit } from '@/lib/deterministic-random';
 
 export default function GlobalSnow() {
   const [isWinter, setIsWinter] = useState(false);
@@ -35,11 +35,11 @@ export default function GlobalSnow() {
     const types = ["❄", "❅", "❆"];
     return Array.from({ length: 40 }).map((_, index) => ({
       char: types[Math.floor(deterministicUnit(index, 0) * types.length)],
-      size: deterministicUnit(index, 1) * 15 + 10,
-      left: deterministicUnit(index, 2) * 100,
-      duration: deterministicUnit(index, 3) * 6 + 4,
-      delay: deterministicUnit(index, 4) * 5,
-      opacity: deterministicUnit(index, 5) * 0.5 + 0.3,
+      size: deterministicCss(deterministicUnit(index, 1) * 15 + 10, 'px'),
+      left: deterministicCss(deterministicUnit(index, 2) * 100, 'vw'),
+      duration: deterministicCss(deterministicUnit(index, 3) * 6 + 4, 's'),
+      delay: deterministicCss(deterministicUnit(index, 4) * 5, 's'),
+      opacity: deterministicCss(deterministicUnit(index, 5) * 0.5 + 0.3),
     }));
   }, []);
 
@@ -57,10 +57,10 @@ export default function GlobalSnow() {
           className="absolute text-white select-none pointer-events-none"
           style={{
             fontSize: p.size,
-            left: `${p.left}vw`,
+            left: p.left,
             top: "-20px",
             opacity: p.opacity,
-            animation: `snowDrop ${p.duration}s linear ${p.delay}s infinite`,
+            animation: `snowDrop ${p.duration} linear ${p.delay} infinite`,
             filter: "drop-shadow(0 0 2px rgba(255,255,255,0.8))",
           }}
         >

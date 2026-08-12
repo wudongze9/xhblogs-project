@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
   // 低内存服务器部署时可在独立执行 tsc 通过后跳过 Next 的重复类型检查。
   typescript: {
     ignoreBuildErrors: process.env.XHBLOGS_PRECHECKED_BUILD === 'true',

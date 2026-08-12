@@ -67,19 +67,6 @@ export default function Home() {
   }));
   const featuredSlug = allPosts[0]?.slug;
   const feedItems = homeItems.filter(item => !(item.kind === 'post' && item.slug === featuredSlug));
-  const searchItems = publishedEntries.map(item => ({
-    slug: item.slug,
-    href: item.kind === 'post' ? `/posts/${item.slug}` : item.kind === 'chatter' ? `/chatter/${item.slug}` : `/moments#moment-${item.slug}`,
-    kind: item.kind as HomeContentItem['kind'],
-    title: item.title || (item.kind === 'moment' ? '生活动态' : '未命名内容'),
-    description: item.description || contentSummary(item.content),
-    content: item.content,
-    tags: item.tags,
-    cover: item.cover || item.images[0] || '',
-    date: item.date,
-    formattedDate: formatUpdateTime(item.date),
-  }));
-
   const chatterCount = allChatters.length;
   const realPhotoCount = albums.reduce((total, album) => total + album.photos.length, 0);
   const latestAlbum = albums.length > 0 ? albums[0] : { id: '', title: '照片墙', description: '查看摄影', cover: siteConfig.defaultPostCover, date: '' };
@@ -89,7 +76,6 @@ export default function Home() {
   return (
     <HomeThemeRouter
       posts={top5Posts.map(post => ({ slug: post.slug, title: post.title, description: post.description, content: 'content' in post ? post.content : '', tags: 'tags' in post ? post.tags : [], cover: post.cover, formattedDate: post.formattedDate }))}
-      searchPosts={searchItems}
       feedItems={feedItems}
       album={{ id: latestAlbum.id, title: latestAlbum.title, description: latestAlbum.description, cover: latestAlbum.cover, photos: albumPhotos }}
       postCount={allPosts.length}
@@ -103,7 +89,7 @@ export default function Home() {
         <PageTransition>
           {/* 🌟 调整整体容器的内边距，适应手机端更小的屏幕 */}
           <div className="w-full max-w-6xl mx-auto mt-24 sm:mt-28 px-4 sm:px-6 lg:px-10 relative z-10">
-            <SearchBar posts={searchItems} />
+            <SearchBar />
 
             <main className="flex flex-col gap-6 w-full mt-6">
 

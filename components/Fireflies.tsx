@@ -2,18 +2,18 @@
 
 import { useMemo } from 'react';
 import { useTheme } from './ThemeProvider';
-import { deterministicUnit } from '@/lib/deterministic-random';
+import { deterministicCss, deterministicUnit } from '@/lib/deterministic-random';
 
 // 更新萤火虫的数据结构，增加独立的移动动画属性
 interface Firefly {
   id: number;
   top: string;
   left: string;
-  size: number;
-  breatheDuration: number; // 呼吸闪烁的周期
-  breatheDelay: number;
-  floatDuration: number;   // 缓慢飞行的周期
-  floatDelay: number;
+  size: string;
+  breatheDuration: string; // 呼吸闪烁的周期
+  breatheDelay: string;
+  floatDuration: string;   // 缓慢飞行的周期
+  floatDelay: string;
   floatPath: string;       // 随机分配飞行轨迹
 }
 
@@ -23,17 +23,17 @@ export default function Fireflies() {
     const generated: Firefly[] = Array.from({ length: siteTheme === 'minimal' ? 18 : 50 }).map((_, i) => ({
       id: i,
       // 初始出生点
-      top: `${deterministicUnit(i, 0) * 100}%`,
-      left: `${deterministicUnit(i, 1) * 100}%`,
-      size: 3 + deterministicUnit(i, 2) * 4,
+      top: deterministicCss(deterministicUnit(i, 0) * 100, '%'),
+      left: deterministicCss(deterministicUnit(i, 1) * 100, '%'),
+      size: deterministicCss(3 + deterministicUnit(i, 2) * 4, 'px'),
 
       // 呼吸闪烁：较快，3 到 8 秒一个来回
-      breatheDuration: 3 + deterministicUnit(i, 3) * 5,
-      breatheDelay: deterministicUnit(i, 4) * -10,
+      breatheDuration: deterministicCss(3 + deterministicUnit(i, 3) * 5, 's'),
+      breatheDelay: deterministicCss(deterministicUnit(i, 4) * -10, 's'),
 
       // 飞行移动：极其缓慢，15 到 35 秒一个来回，营造漫游感
-      floatDuration: 15 + deterministicUnit(i, 5) * 20,
-      floatDelay: deterministicUnit(i, 6) * -20,
+      floatDuration: deterministicCss(15 + deterministicUnit(i, 5) * 20, 's'),
+      floatDelay: deterministicCss(deterministicUnit(i, 6) * -20, 's'),
 
       // 随机分配 4 种不同的飞行轨迹，避免大家往同一个方向飞
       floatPath: `float${Math.floor(deterministicUnit(i, 7) * 4) + 1}`,
@@ -90,19 +90,19 @@ export default function Fireflies() {
           style={{
             top: fly.top,
             left: fly.left,
-            animation: `${fly.floatPath} ${fly.floatDuration}s ease-in-out infinite`,
-            animationDelay: `${fly.floatDelay}s`,
+            animation: `${fly.floatPath} ${fly.floatDuration} ease-in-out infinite`,
+            animationDelay: fly.floatDelay,
           }}
         >
           {/* 【内层元素】：负责自身发光、变大和透明度呼吸 */}
           <div
             className="rounded-full"
             style={{
-              width: `${fly.size}px`,
-              height: `${fly.size}px`,
+              width: fly.size,
+              height: fly.size,
               backgroundColor: 'rgba(200, 255, 200, 0.9)',
-              animation: `fireflyBreathe ${fly.breatheDuration}s ease-in-out infinite`,
-              animationDelay: `${fly.breatheDelay}s`,
+              animation: `fireflyBreathe ${fly.breatheDuration} ease-in-out infinite`,
+              animationDelay: fly.breatheDelay,
             }}
           ></div>
         </div>

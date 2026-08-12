@@ -14,6 +14,12 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     ".restore-backup-tree-*/**",
   ]),
+  {
+    // Runtime remote media, GIF playback and CMS crop/preview surfaces use
+    // native img elements because their URLs cannot be known at build time.
+    files: ["app/**/*.tsx", "components/**/*.tsx"],
+    rules: { "@next/next/no-img-element": "off" },
+  },
 ]);
 
 export default eslintConfig;

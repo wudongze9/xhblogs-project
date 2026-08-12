@@ -101,7 +101,7 @@ export default function TimelineClient({ posts, tags, years }: { posts: ArchiveI
     if (gridScrollRef.current) {
       try {
         gridScrollRef.current.scroll({ top: 0, left: 0, behavior: 'smooth' });
-      } catch (error) {
+      } catch {
         gridScrollRef.current.scrollTo(0, 0);
       }
     }

@@ -42,7 +42,11 @@ export default function LatestChatterCarousel({ chatters }: { chatters: Carousel
           transition={{ duration: 0.8, ease: "easeInOut" }}
           className="absolute inset-0 z-0"
         >
-          <img src={currentChatter.cover} className="w-full h-full object-cover opacity-80 dark:opacity-60 transition-transform duration-1000 group-hover:scale-105" alt="Chatter Cover" />
+          {currentChatter.cover ? (
+            <img src={currentChatter.cover} className="w-full h-full object-cover opacity-80 dark:opacity-60 transition-transform duration-1000 group-hover:scale-105" alt="Chatter Cover" />
+          ) : (
+            <div className="h-full w-full bg-gradient-to-br from-indigo-950 via-slate-900 to-purple-950" aria-hidden="true" />
+          )}
           <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/10"></div>
         </motion.div>
       </AnimatePresence>

@@ -1,5 +1,5 @@
 [Unit]
-Description=XHBlogs SQLite backup and media cleanup
+Description=XHBlogs complete local and restic backup
 After=xhblogs.service
 
 [Service]
@@ -9,6 +9,7 @@ Group=xhblogs
 WorkingDirectory=/srv/xhblogs
 Environment=NODE_ENV=production
 EnvironmentFile=/etc/xhblogs.env
+EnvironmentFile=-/etc/xhblogs-restic.env
 ExecStart=/usr/local/bin/node /srv/xhblogs/scripts/backupCms.mjs
 NoNewPrivileges=true
 PrivateTmp=true

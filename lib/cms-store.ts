@@ -83,9 +83,27 @@ if (!mediaColumns.some(column => column.name === 'folder_id')) {
   db.exec('ALTER TABLE media_assets ADD COLUMN folder_id TEXT REFERENCES media_folders(id) ON DELETE SET NULL');
 }
 db.exec('CREATE INDEX IF NOT EXISTS media_folder_idx ON media_assets(folder_id, deleted_at, created_at DESC)');
+db.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS content_search USING fts5(
+  content_id UNINDEXED, kind UNINDEXED, slug UNINDEXED, title, description, body, tags,
+  tokenize = 'unicode61'
+)`);
 
 function json<T>(value: string, fallback: T): T { try { return JSON.parse(value) as T; } catch { return fallback; } }
 function now() { return new Date().toISOString(); }
+function syncSearchIndex(id: string) {
+  db.prepare('DELETE FROM content_search WHERE content_id=?').run(id);
+  const row = db.prepare("SELECT id,kind,slug,title,description,content_md,tags_json FROM content_entries WHERE id=? AND status='published' AND deleted_at IS NULL AND kind IN ('post','chatter','moment')").get(id) as Record<string, unknown> | undefined;
+  if (row) db.prepare('INSERT INTO content_search(content_id,kind,slug,title,description,body,tags) VALUES (?,?,?,?,?,?,?)').run(row.id,row.kind,row.slug,row.title,row.description,row.content_md,json(String(row.tags_json),[]).join(' '));
+}
+const rebuildSearchIndex = db.transaction(() => {
+  db.prepare('DELETE FROM content_search').run();
+  const rows = db.prepare("SELECT id FROM content_entries WHERE status='published' AND deleted_at IS NULL AND kind IN ('post','chatter','moment')").all() as Array<{id:string}>;
+  rows.forEach(row => syncSearchIndex(row.id));
+});
+if (!db.prepare('SELECT 1 FROM cms_migrations WHERE name=?').get('content-search-fts5-v1')) {
+  rebuildSearchIndex.immediate();
+  db.prepare('INSERT INTO cms_migrations(name,applied_at) VALUES (?,?)').run('content-search-fts5-v1', now());
+}
 function readMarkdownDirectory(kind: ContentKind, directory: string) {
   if (!fs.existsSync(directory)) return [];
   return fs.readdirSync(directory).filter((name) => name.endsWith('.md')).map((name) => {
@@ -258,11 +276,23 @@ export function getContentBySlug(kind: ContentKind, slug: string, includeDrafts 
 }
 export function getContentById(id: string, includeDeleted = false) { const row = db.prepare(`SELECT * FROM content_entries WHERE id=? ${includeDeleted ? '' : 'AND deleted_at IS NULL'}`).get(id) as ContentRow | undefined; return row ? mapContent(row) : null; }
 function saveRevision(entry: ContentEntry) { db.prepare('INSERT INTO content_revisions(id,content_id,snapshot_json,created_at) VALUES (?,?,?,?)').run(randomUUID(), entry.id, JSON.stringify(entry), now()); db.prepare('DELETE FROM content_revisions WHERE content_id=? AND id NOT IN (SELECT id FROM content_revisions WHERE content_id=? ORDER BY created_at DESC LIMIT 50)').run(entry.id, entry.id); }
-export function createContent(input: ContentInput) { const id = randomUUID(); const stamp = now(); db.prepare(`INSERT INTO content_entries(id,kind,slug,title,description,content_md,cover_url,tags_json,mood,location,images_json,status,published_at,sort_date,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`).run(id,input.kind,input.slug,input.title,input.description,input.content,input.cover,JSON.stringify(input.tags),input.mood,input.location,JSON.stringify(input.images),input.status,input.status==='published'?stamp:null,input.date,stamp,stamp); const entry=getContentById(id)!; if(entry.status==='published'&&entry.kind!=='about') recordPublishedContent({id:entry.id,kind:entry.kind,title:entry.title,date:entry.publishedAt||entry.date}); return entry; }
-export function updateContent(id: string, input: ContentInput, restoreDeleted = false) { const current=getContentById(id,restoreDeleted); if(!current) return null; const run=db.transaction(()=>{ saveRevision(current); db.prepare(`UPDATE content_entries SET kind=?,slug=?,title=?,description=?,content_md=?,cover_url=?,tags_json=?,mood=?,location=?,images_json,status=?,published_at=?,sort_date=?,updated_at=?${restoreDeleted?',deleted_at=NULL':''} WHERE id=?`).run(input.kind,input.slug,input.title,input.description,input.content,input.cover,JSON.stringify(input.tags),input.mood,input.location,JSON.stringify(input.images),input.status,input.status==='published'?(current.publishedAt||now()):null,input.date,now(),id); }); run(); const entry=getContentById(id); if(entry?.status==='published'&&entry.kind!=='about') recordPublishedContent({id:entry.id,kind:entry.kind,title:entry.title,date:entry.publishedAt||entry.date}); return entry; }
-export function trashContent(id: string) { return db.prepare('UPDATE content_entries SET deleted_at=?,updated_at=? WHERE id=?').run(now(),now(),id).changes>0; }
-export function restoreContent(id: string) { return db.prepare('UPDATE content_entries SET deleted_at=NULL,updated_at=? WHERE id=?').run(now(),id).changes>0; }
-export function permanentlyDeleteContent(id: string) { return db.prepare('DELETE FROM content_entries WHERE id=? AND deleted_at IS NOT NULL').run(id).changes>0; }
+export function createContent(input: ContentInput) { const id = randomUUID(); const stamp = now(); db.transaction(()=>{db.prepare(`INSERT INTO content_entries(id,kind,slug,title,description,content_md,cover_url,tags_json,mood,location,images_json,status,published_at,sort_date,created_at,updated_at,deleted_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL)`).run(id,input.kind,input.slug,input.title,input.description,input.content,input.cover,JSON.stringify(input.tags),input.mood,input.location,JSON.stringify(input.images),input.status,input.status==='published'?stamp:null,input.date,stamp,stamp);syncSearchIndex(id);})(); const entry=getContentById(id)!; if(entry.status==='published'&&entry.kind!=='about') recordPublishedContent({id:entry.id,kind:entry.kind,title:entry.title,date:entry.publishedAt||entry.date}); return entry; }
+export function updateContent(id: string, input: ContentInput, restoreDeleted = false) { const current=getContentById(id,restoreDeleted); if(!current) return null; const run=db.transaction(()=>{ saveRevision(current); db.prepare(`UPDATE content_entries SET kind=?,slug=?,title=?,description=?,content_md=?,cover_url=?,tags_json=?,mood=?,location=?,images_json,status=?,published_at=?,sort_date=?,updated_at=?${restoreDeleted?',deleted_at=NULL':''} WHERE id=?`).run(input.kind,input.slug,input.title,input.description,input.content,input.cover,JSON.stringify(input.tags),input.mood,input.location,JSON.stringify(input.images),input.status,input.status==='published'?(current.publishedAt||now()):null,input.date,now(),id); syncSearchIndex(id); }); run(); const entry=getContentById(id); if(entry?.status==='published'&&entry.kind!=='about') recordPublishedContent({id:entry.id,kind:entry.kind,title:entry.title,date:entry.publishedAt||entry.date}); return entry; }
+export function trashContent(id: string) { return db.transaction(()=>{const changed=db.prepare('UPDATE content_entries SET deleted_at=?,updated_at=? WHERE id=?').run(now(),now(),id).changes>0;syncSearchIndex(id);return changed;})(); }
+export function restoreContent(id: string) { return db.transaction(()=>{const changed=db.prepare('UPDATE content_entries SET deleted_at=NULL,updated_at=? WHERE id=?').run(now(),id).changes>0;syncSearchIndex(id);return changed;})(); }
+export function permanentlyDeleteContent(id: string) { return db.transaction(()=>{db.prepare('DELETE FROM content_search WHERE content_id=?').run(id);return db.prepare('DELETE FROM content_entries WHERE id=? AND deleted_at IS NOT NULL').run(id).changes>0;})(); }
+
+export function searchPublicContent(input:{query?:string;kind?:'post'|'chatter'|'moment';page:number;limit:number}) {
+  const offset=(input.page-1)*input.limit; const values:unknown[]=[]; const filters:string[]=[];
+  if(input.kind){filters.push('c.kind=?');values.push(input.kind);}
+  if(input.query){filters.unshift('content_search MATCH ?');values.unshift(input.query.replace(/["']/g,' ').trim().split(/\s+/).filter(Boolean).map(term=>`"${term}"*`).join(' '));}
+  const where=filters.length?`WHERE ${filters.join(' AND ')}`:'';
+  const from=input.query?'content_search c JOIN content_entries e ON e.id=c.content_id':'content_entries e JOIN content_search c ON c.content_id=e.id';
+  const rank=input.query?'bm25(content_search) ASC,':'e.sort_date DESC,';
+  const total=Number((db.prepare(`SELECT COUNT(*) count FROM ${from} ${where}`).get(...values) as {count:number}).count);
+  const rows=db.prepare(`SELECT c.kind,c.slug,c.title,c.description,c.tags,e.sort_date,${input.query?"snippet(content_search,5,'<mark>','</mark>','…',24)":"substr(c.description,1,180)"} snippet FROM ${from} ${where} ORDER BY ${rank} e.updated_at DESC LIMIT ? OFFSET ?`).all(...values,input.limit,offset) as Array<Record<string,unknown>>;
+  return {items:rows.map(row=>({kind:row.kind,slug:row.slug,href:row.kind==='post'?`/posts/${row.slug}`:row.kind==='chatter'?`/chatter/${row.slug}`:`/moments#moment-${row.slug}`,title:row.title,description:row.description,snippet:row.snippet,tags:String(row.tags||'').split(' ').filter(Boolean),date:row.sort_date})),page:input.page,limit:input.limit,total};
+}
 export function listRevisions(id: string) { return (db.prepare('SELECT id,content_id,snapshot_json,created_at FROM content_revisions WHERE content_id=? ORDER BY created_at DESC').all(id) as RevisionRow[]).map((row)=>({ id:row.id, contentId:row.content_id, snapshot:json(row.snapshot_json,{}), createdAt:row.created_at })); }
 export function restoreRevision(contentId: string, revisionId: string) { const revision=db.prepare('SELECT snapshot_json FROM content_revisions WHERE id=? AND content_id=?').get(revisionId,contentId) as {snapshot_json:string}|undefined; if(!revision) return null; const old=json<ContentEntry>(revision.snapshot_json,{} as ContentEntry); return updateContent(contentId,{kind:old.kind,slug:old.slug,title:old.title,description:old.description,content:old.content,cover:old.cover,tags:old.tags,mood:old.mood,location:old.location,images:old.images,status:old.status,date:old.date}); }
 

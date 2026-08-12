@@ -5,6 +5,7 @@ import {
   getAssistantSecretStatus,
   updateAssistantConfiguration,
 } from '@/lib/site-config-store';
+import { validateAssistantBaseUrl } from '@/lib/ai-url-policy';
 
 const configurationSchema = z.object({
   provider: z.enum(['gemini', 'openai', 'deepseek', 'qwen', 'custom']),
@@ -12,15 +13,6 @@ const configurationSchema = z.object({
   modelId: z.string().trim().min(1, '请填写模型名称').max(200, '模型名称过长'),
   apiKey: z.string().trim().max(500, 'API Key 过长').optional(),
 });
-
-function isHttpUrl(value: string) {
-  try {
-    const url = new URL(value);
-    return (url.protocol === 'http:' || url.protocol === 'https:') && !url.username && !url.password;
-  } catch {
-    return false;
-  }
-}
 
 export async function GET() {
   const denied = await requireAdmin();
@@ -35,9 +27,8 @@ export async function PUT(request: Request) {
   if (!parsed.success) {
     return Response.json({ error: parsed.error.issues[0]?.message }, { status: 400 });
   }
-  if (!isHttpUrl(parsed.data.baseUrl)) {
-    return Response.json({ error: 'API 地址必须是有效的 HTTP 或 HTTPS 地址' }, { status: 400 });
-  }
+  try { await validateAssistantBaseUrl(parsed.data.provider, parsed.data.baseUrl); }
+  catch (error) { return Response.json({ error: error instanceof Error ? error.message : 'API 地址不安全' }, { status: 400 }); }
   const current = getAssistantSecretStatus();
   if (!current.configured && (!parsed.data.apiKey || parsed.data.apiKey.length < 8)) {
     return Response.json({ error: '首次配置时请填写有效的 API Key' }, { status: 400 });

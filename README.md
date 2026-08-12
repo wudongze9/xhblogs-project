@@ -1,123 +1,184 @@
-# 星辉手札 · 数字花园
+<div align="center">
 
-一个基于 Next.js 16、React 19、TypeScript 和 SQLite 的可编辑个人博客。公开站点提供“幻想”和“暖简”两套主题；管理后台用于维护内容、媒体、音乐、评论、留言、相册、友链、项目、站点设置、个人档案和 AI 助手。
+# 栈间漫游 · Agent 实验室
 
-## 当前能力
+一个不只负责“展示文章”的全栈个人博客：双主题视觉、内容管理、原生评论、云端音乐、照片墙、AI 助手，以及把创作历程做成可探索星域的「忆航系统」。
+
+[![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-149ECA?logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-local--first-003B57?logo=sqlite)](https://www.sqlite.org/)
+[![License](https://img.shields.io/badge/license-private-lightgrey)](#开源说明)
+
+如果这个项目给了你一点灵感，欢迎点一个 **Star**。它会成为我继续完善这个项目最直接的动力。
+
+</div>
+
+![幻想主题首页](docs/images/home-dark.png)
+
+## 为什么做这个项目
+
+很多个人博客最终只剩下一套文章模板。我更想做一个真正属于自己的数字空间：既能认真写技术文章，也能记录说说、照片和音乐；既有完整的后台与数据安全边界，也保留一点浪漫和可探索性。
+
+因此，这个项目同时关注三件事：
+
+- **内容表达**：文章、杂谈、说说、项目、照片与音乐统一组织。
+- **沉浸体验**：幻想 / 暖简双主题、环境动画、全局播放器与响应式布局。
+- **工程可靠性**：SQLite 持久化、权限校验、AI 限额与 SSRF 防护、可验证备份、健康检查和 CI。
+
+## 界面预览
+
+### 两套主题，一个内容世界
+
+首页支持「幻想」与「暖简」两种完整视觉方案，而不是简单切换颜色。主题状态会保留，并贯穿导航、内容卡片、播放器和环境效果。
+
+| 幻想主题 | 暖简主题 |
+| --- | --- |
+| ![幻想主题首页](docs/images/home-dark.png) | ![暖简主题首页](docs/images/home-warm.png) |
+
+### 忆航星域
+
+把文章、杂谈、说说、照片和留言转化成成长经验与星域档案。「忆晶培育舱」用于回望创作轨迹，「帝江号档案舰」则通过五个舰体舱区浏览真实内容。
+
+![忆航星域与帝江号档案舰](docs/images/yihang-archive.png)
+
+### 无需第三方登录的站内评论
+
+访客无需注册 GitHub 即可参与讨论；系统提供匿名访客、作者标识、回复、风险审核、限流和访客自助删除能力。
+
+![站内原生评论](docs/images/native-comments.png)
+
+### 音乐与照片墙
+
+音乐播放器支持歌单、进度记忆和全站持续播放；照片墙提供搜索、相册与沉浸式展示。
+
+| 云端音乐 | 光影画廊 |
+| --- | --- |
+| ![云端音乐](docs/images/music.png) | ![照片墙](docs/images/photowall.png) |
+
+## 主要能力
 
 - 文章、杂谈、说说和关于页面由 SQLite 统一管理，支持草稿、发布、撤回、历史版本和回收站。
-- 首页统一展示内容并提供搜索、筛选和分页；归档页支持类型、年份、月份和标签筛选。
-- Markdown 支持 GFM、数学公式、代码高亮和受控 HTML，并在输出前执行清洗。
-- 媒体库支持多图上传、文件夹、路径复制、图片选择、裁剪、引用检查和延迟清理。
-- 相册可从媒体库多选照片；友链和项目使用结构化表单维护。
-- 音乐管理支持批量导入网易云歌曲、排序、置顶和默认播放；播放器会保存歌曲、进度和播放状态。
-- 原生评论和留言不要求访客登录 GitHub，支持匿名限流、智能风险审核、批量处理、访客信任/屏蔽以及评论作者自助删除。
-- AI 小猫助手支持 Gemini、OpenAI、DeepSeek、Qwen 和自定义 OpenAI 兼容服务；Key 只在服务端使用，未配置或供应商故障时使用本地回答。
-- 灵境包含成长经验、每日任务、连续创作、徽章和程序化可视化档案。
-- 单管理员认证包含 scrypt 密码哈希、数据库会话、HttpOnly Cookie、同源校验、Zod 校验和登录限流。
+- Markdown 支持 GFM、KaTeX 数学公式、代码高亮和受控 HTML，并在输出前进行内容清洗。
+- 媒体库支持文件夹、多图上传、裁剪、引用检查和延迟清理。
+- 音乐管理支持网易云歌曲批量导入、排序、置顶和默认播放，播放状态跨页面与刷新保存。
+- 原生评论与留言支持匿名审核、风险评分、批量处理、可信访客和屏蔽访客。
+- AI 小猫助手支持 Gemini、OpenAI、DeepSeek、Qwen 与自定义 OpenAI-compatible 服务。
+- AI 接口具备访客/全站限额、持久化计数、并发控制、超时、本地降级、SSRF 防护和密钥加密。
+- 搜索使用 SQLite FTS5，公开内容支持全文检索、分类筛选和稳定分页。
+- 提供 sitemap、robots、RSS、健康检查、结构化恢复点与 restic 异地备份能力。
+- 单管理员 CMS 覆盖内容、媒体、音乐、评论、留言、相册、友链、项目和站点配置。
 
-## 目录结构
+## 技术栈
 
-```text
-app/                  Next.js 页面、路由和 API
-components/           公开站点组件
-components/admin/     后台 UI 和编辑器
-lib/                  SQLite、认证、校验、Markdown 和业务服务
-public/               静态资源
-scripts/              密码生成和数据备份脚本
-content-sources/      已导入内容的只读来源备份
-posts|chatters|moments/
-                      旧版 Markdown 备份，不是运行时数据源
-data/                 旧版 TypeScript 数据备份
-deploy/               Nginx 与 systemd 部署模板
-docs/                 部署、状态、架构审计和路线图
-siteConfig.ts         首次初始化与故障恢复默认值
+| 层级 | 技术 |
+| --- | --- |
+| Web | Next.js 16、React 19、TypeScript 5、Tailwind CSS 4 |
+| 数据 | SQLite、better-sqlite3、FTS5 |
+| 内容 | Tiptap、Unified、Remark / Rehype、KaTeX、Highlight.js |
+| 视觉 | Framer Motion、Three.js、React Three Fiber |
+| 校验与测试 | Zod、Vitest、ESLint、GitHub Actions |
+| 部署 | Node.js 20、Nginx、systemd、restic |
+
+## 快速开始
+
+环境要求：Node.js 20+。
+
+```bash
+git clone https://github.com/wudongze9/xhblogs-project.git
+cd xhblogs-project
+npm ci
 ```
 
-SQLite、上传文件、备份和真实密钥不应进入源码目录。生产数据默认保存在 `/var/lib/xhblogs`。
-
-## 本地运行
-
-要求 Node.js 20+。
+复制环境变量模板：
 
 ```bash
 cp .env.example .env.local
-npm ci
-npm run admin:credentials -- "你的强密码"
+npm run admin:credentials -- "请替换为你的强密码"
+```
+
+将生成的管理员密码哈希和用户名写入 `.env.local`，然后启动：
+
+```bash
 npm run dev
 ```
 
-把凭据生成命令输出的用户名和密码哈希写入 `.env.local`，然后访问：
+- 公开站点：<http://localhost:3000>
+- 管理后台：<http://localhost:3000/admin/login>
 
-- 博客首页：`http://localhost:3000`
-- 后台登录：`http://localhost:3000/admin/login`
-
-不要把明文密码、密码哈希、API Key、SQLite 数据库或上传目录提交到仓库。
+不要提交 `.env.local`、API Key、管理员密码哈希、SQLite 数据库、uploads 或备份文件。
 
 ## 常用命令
 
 ```bash
-npm run dev                 # 开发服务器
-npm run lint                # ESLint
-npm run build               # 生产构建与 TypeScript 检查
-npm start -- -p 3000        # 启动生产构建
-npm run cms:backup          # SQLite 一致性备份与媒体回收站清理
+npm run dev              # 开发服务器
+npm run typecheck        # 路由类型与 TypeScript 检查
+npm run lint             # ESLint
+npm test                 # Vitest 单元与集成测试
+npm run build            # Webpack 生产构建
+npm run smoke            # 生产烟测
+npm run cms:backup       # 创建数据库与媒体恢复点
+npm run cms:verify -- PATH
+npm run cms:restore -- SRC DEST
 ```
 
-`npm run build` 固定使用 Webpack，以降低小型云服务器上的峰值内存。生产机建议保留至少 2GB Swap，并避免同时运行多个构建。
+## 数据与安全边界
 
-## 评论与留言
+- SQLite 是唯一运行时内容源，公开查询只返回已发布且未删除的内容。
+- 管理员认证使用 scrypt 密码哈希、SQLite Session、HttpOnly Cookie 和同源校验。
+- AI API Key 以 AES-256-GCM 信封格式存储，主密钥通过环境变量独立提供。
+- 自定义 AI 地址会解析 A / AAAA 记录并阻止回环、私网、链路本地、云元数据与重定向目标。
+- 备份恢复点包含一致性数据库快照、uploads、manifest 与 SHA-256 校验信息。
+- 恢复默认进入隔离目录，不会直接覆盖生产数据。
 
-当前系统使用站内原生评论，不再依赖 Gitalk、GitHub Issues 或访客 GitHub 登录。
+## 项目结构
 
-- 评论用于文章、杂谈和说说等内容页。
-- 留言墙位于 `/guestbook`。
-- 默认智能审核会自动公开正常互动，只将多链接、关注词和异常格式等可疑内容放入待审队列。
-- 后台展示风险分数和命中原因，支持批量通过、拒绝、删除以及信任或屏蔽匿名访客。
-- 系统仅保存加盐后的匿名访客指纹，不保存明文 IP。
-- 建议为生产环境设置独立且随机的 `GUESTBOOK_HASH_SALT`。
-
-## AI 助手配置
-
-推荐在后台“站点设置 → AI 助手”中选择供应商、服务地址、模型并填写 API Key。密钥保存于服务端数据库的 `site_secrets`，不会通过公开配置接口下发到浏览器。
-
-也可以使用环境变量提供默认值：
-
-```dotenv
-AI_PROVIDER=gemini
-AI_API_KEY=
-AI_BASE_URL=https://generativelanguage.googleapis.com/v1beta
-AI_MODEL=gemini-2.5-flash
+```text
+app/                  页面、Route Handlers 与服务端入口
+components/           公开站点与后台组件
+lib/                  数据、认证、搜索、安全与领域服务
+public/               静态资源
+scripts/              凭据、备份、恢复、迁移与烟测脚本
+tests/                单元与 API 集成测试
+deploy/               Nginx 与 systemd 部署模板
+docs/                 部署、架构、状态与展示图片
 ```
 
-为兼容旧部署，`GEMINI_API_KEY` 和 `OPENAI_API_KEY` 仍可作为后备值。若后台已经保存配置，后台值优先。公共 AI 接口会产生第三方调用成本，正式公开前应按[架构审计与路线图](docs/SYSTEM_ARCHITECTURE_AND_AI_ROADMAP.md)补充限流、并发和每日额度。
+## 部署与文档
 
-## 数据规则
+- [生产部署与运维](docs/DEPLOYMENT.md)
+- [CMS 使用手册](CMS.md)
+- [项目状态](docs/PROJECT_STATUS.md)
+- [系统架构审计与 AI 路线图](docs/SYSTEM_ARCHITECTURE_AND_AI_ROADMAP.md)
 
-- SQLite 是唯一运行时内容源。
-- 公开查询只返回已发布且未删除的数据。
-- 草稿预览仅管理员可访问。
-- 普通删除进入回收站；永久删除需要二次确认。
-- 内容保存时产生历史版本，每条最多保留最近 50 版。
-- 数据库默认位于 `$XHBLOGS_DATA_DIR/xhblogs.db`，媒体位于 `$XHBLOGS_DATA_DIR/uploads`。
-- 当前备份脚本只保证 SQLite 一致性备份；uploads 必须纳入独立备份，否则无法完整恢复网站。
+推荐部署顺序：完整备份 → CI 构建 → 迁移预检 → 应用切换 → readiness → 核心烟测。
 
-## 生产部署
+## Roadmap
 
-当前单机部署约定：
+- [x] 双主题公开站点与响应式布局
+- [x] SQLite CMS、媒体库、原生评论与音乐管理
+- [x] 忆航星域与帝江号档案舰
+- [x] AI 限额、SSRF 防护和密钥加密
+- [x] Vitest、CI、生产构建与烟测
+- [x] FTS5 搜索、RSS、sitemap 与恢复点备份
+- [ ] 继续降低首页客户端 JavaScript 与视觉组件开销
+- [ ] 丰富忆航系统的月度回顾与内容关联
+- [ ] 完善可复用的初始化向导与部署体验
 
-- 程序：`/srv/xhblogs`
-- 持久化数据：`/var/lib/xhblogs`
-- 环境变量：`/etc/xhblogs.env`
-- systemd 服务：`xhblogs.service`
-- 每日备份定时器：`xhblogs-backup.timer`
-- Nginx：反向代理到 `127.0.0.1:3000`
+## Star History
 
-详细步骤见[生产部署与运维](docs/DEPLOYMENT.md)，后台操作见[CMS 使用手册](CMS.md)，当前完成情况见[项目状态](docs/PROJECT_STATUS.md)。系统边界、风险和按价值排序的演进计划见[系统架构审计与 AI 路线图](docs/SYSTEM_ARCHITECTURE_AND_AI_ROADMAP.md)。
+如果你喜欢这个项目的设计或实现方式，可以点击右上角的 **Star** 收藏。也欢迎在 Issue 中分享建议或你的部署成果。
 
-## 安全提醒
+[![Star History Chart](https://api.star-history.com/svg?repos=wudongze9/xhblogs-project&type=Date)](https://star-history.com/#wudongze9/xhblogs-project&Date)
 
-- 启用 HTTPS 后将 `ADMIN_COOKIE_SECURE` 设为 `true`。
-- `/etc/xhblogs.env` 建议由 `root:root` 持有并设置为 `600`。
-- 不要将 `.env.local`、数据库、uploads 或 backups 放入源码仓库。
-- 自定义 AI Base URL 会由服务器发起请求，只配置可信地址。
-- 部署后检查 systemd、Nginx、应用日志、后台登录、内容发布和媒体读取。
+## 开源说明
+
+仓库当前 `package.json` 标记为 private，且尚未附带开源许可证。在正式公开复用、接受贡献或允许二次分发前，请先补充合适的 LICENSE，并确认图片、字体、音乐及其他内容素材拥有可公开使用的授权。
+
+---
+
+<div align="center">
+
+**如果它让你想到“个人博客原来还可以这样做”，欢迎点一个 Star。**
+
+</div>

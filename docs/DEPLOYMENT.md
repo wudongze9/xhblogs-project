@@ -44,6 +44,7 @@ npm run build
 systemctl daemon-reload
 systemctl enable --now xhblogs.service
 systemctl enable --now xhblogs-backup.timer
+systemctl enable --now xhblogs-restore-drill.timer
 nginx -t
 systemctl reload nginx
 ```
@@ -80,7 +81,7 @@ systemctl start xhblogs-backup.service
 journalctl -u xhblogs-backup.service -n 50 --no-pager
 ```
 
-当前脚本会创建 SQLite 一致性备份、保留最近 14 天备份，并清理达到保留期的媒体回收站文件。它**不等于完整网站备份**，因为 uploads 不会自动包含在数据库文件中。
+当前脚本会创建包含 SQLite 一致性快照、uploads 和 SHA-256 manifest 的完整恢复点，仅在全部文件成功后原子发布。配置 `RESTIC_REPOSITORY` 后会将恢复点加密上传，并执行 `7 daily / 5 weekly / 12 monthly` 保留策略。
 
 生产备份至少应包含：
 
@@ -92,9 +93,9 @@ journalctl -u xhblogs-backup.service -n 50 --no-pager
 
 恢复顺序：
 
-1. 停止应用。
-2. 在隔离目录中验证备份和校验和。
-3. 恢复 `xhblogs.db` 和同一恢复点的 uploads。
+1. 使用 `npm run cms:verify -- <恢复点>` 验证备份。
+2. 使用 `npm run cms:restore -- <恢复点> <空隔离目录>` 暂存恢复结果。
+3. 停止应用，并显式切换到已验证的数据库和 uploads。
 4. 确认所有者为 `xhblogs:xhblogs`，敏感文件权限不宽于 `600`。
 5. 启动服务并检查日志、内容、图片、评论和后台登录。
 
@@ -125,9 +126,11 @@ curl -I http://127.0.0.1:3000/
 
 - API Key 不得出现在浏览器、源码、普通日志或错误响应中。
 - 自定义 Base URL 只填写可信服务。正式开放前应限制回环、内网和云元数据地址，除非明确启用本地模型模式。
+- 默认会拒绝私网和保留地址；本地模型只能通过 `AI_PRIVATE_HOST_ALLOWLIST` 精确放行。
 - 公网助手应增加同源校验、匿名访客限流、全局并发、每日请求/Token 额度和供应商超时。
 - 默认不要记录访客完整对话；记录供应商、模型、耗时、Token、状态码和匿名请求 ID 即可。
 - 当供应商不可用时，本地降级回答能保护体验，但运维侧必须能看到失败原因和降级次数。
+- 设置 `XHBLOGS_SECRET_ENCRYPTION_KEY` 后运行 `npm run secrets:migrate`，把旧版明文 AI Key 转为 AES-256-GCM 信封；主密钥不得与数据库备份放在一起。
 
 ## 9. 配置模板
 
@@ -135,4 +138,3 @@ curl -I http://127.0.0.1:3000/
 - Nginx：`deploy/nginx/xhblogs.conf`
 
 模板中的域名、路径、用户和安全头需要按目标服务器调整。更完整的风险排序与验收标准见[系统架构审计与 AI 路线图](SYSTEM_ARCHITECTURE_AND_AI_ROADMAP.md)。
-

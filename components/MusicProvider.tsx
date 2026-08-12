@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useRef, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, useEffect, useCallback, ReactNode } from 'react';
 import { useSiteConfig } from './SiteConfigProvider';
 
 export interface LyricLine { time: number; text: string }
@@ -92,6 +92,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const audioRef = useRef<HTMLAudioElement>(null);
   const restoredPlayback = useRef<PersistedPlayback | null>(null);
+  const playbackStorageReady = useRef(false);
   const lastPersistAt = useRef(0);
 
   useEffect(() => {
@@ -104,6 +105,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       if (['loop', 'single', 'random'].includes(saved.playMode)) setPlayMode(saved.playMode);
       setResumePending(Boolean(saved.shouldResume));
     } catch { localStorage.removeItem(PLAYBACK_STORAGE_KEY); }
+    finally { playbackStorageReady.current = true; }
   }, []);
 
   useEffect(() => {
@@ -132,13 +134,14 @@ export function MusicProvider({ children }: { children: ReactNode }) {
             setIsPlaying(false);
             const saved = restoredPlayback.current;
             const savedIndex = saved ? mergedPlaylist.findIndex((song) => String(song.id) === String(saved.songId)) : -1;
+            if (saved && savedIndex < 0) restoredPlayback.current = null;
             setCurrentIndex(savedIndex >= 0 ? savedIndex : Math.min(saved?.currentIndex || 0, mergedPlaylist.length - 1));
             setPlaylist(mergedPlaylist);
           }
           else setCurrentLyric("云端链路受阻");
           setIsLoading(false);
         }
-      } catch (error) {
+      } catch {
         if (isMounted) { setCurrentLyric("网络初始化失败"); setIsLoading(false); }
       }
     };
@@ -300,27 +303,42 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  function persistPlayback(time = audioRef.current?.currentTime || currentTime) {
+  const persistPlayback=useCallback((time = audioRef.current?.currentTime ?? currentTime) => {
+    // 音频元数据加载前不能用初始化的 0 秒覆盖刚读取的恢复点。
+    if (!playbackStorageReady.current || restoredPlayback.current) return;
     const song = playlist[currentIndex];
     if (!song) return;
-    const snapshot:PersistedPlayback={songId:String(song.id),currentIndex,currentTime:Number.isFinite(time)?time:0,volume,isMuted,playMode,shouldResume:isPlaying||resumePending,savedAt:new Date().toISOString()};
+    const audio = audioRef.current;
+    const snapshot:PersistedPlayback={songId:String(song.id),currentIndex,currentTime:Number.isFinite(time)?time:0,volume,isMuted,playMode,shouldResume:Boolean(audio && !audio.paused)||isPlaying||resumePending,savedAt:new Date().toISOString()};
     try { localStorage.setItem(PLAYBACK_STORAGE_KEY, JSON.stringify(snapshot)); } catch {}
-  }
+  },[currentIndex,currentTime,isMuted,isPlaying,playMode,playlist,resumePending,volume]);
 
   function handleLoadedMetadata() {
-    handleTimeUpdate();
     const saved = restoredPlayback.current;
-    if (!saved || !audioRef.current || String(currentSong?.id) !== String(saved.songId)) return;
+    if (!saved || !audioRef.current || String(currentSong?.id) !== String(saved.songId)) {
+      handleTimeUpdate();
+      return;
+    }
     const safeTime = Math.min(Math.max(0, saved.currentTime || 0), Math.max(0, (audioRef.current.duration || saved.currentTime) - .25));
     audioRef.current.currentTime = safeTime;
     setCurrentTime(safeTime);
     setProgress((safeTime / (audioRef.current.duration || 1)) * 100);
     restoredPlayback.current = null;
     if (saved.shouldResume) tryPlay();
+    else persistPlayback(safeTime);
   }
 
-  useEffect(() => { if (playlist.length) persistPlayback(); }, [currentIndex, isMuted, isPlaying, playMode, playlist.length, resumePending, volume]);
-  useEffect(() => { const save = () => persistPlayback(); window.addEventListener('pagehide', save); return () => window.removeEventListener('pagehide', save); });
+  useEffect(() => { if (playlist.length) persistPlayback(); }, [persistPlayback,playlist.length]);
+  useEffect(() => {
+    const save = () => persistPlayback();
+    const saveWhenHidden = () => { if (document.visibilityState === 'hidden') save(); };
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', saveWhenHidden);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', saveWhenHidden);
+    };
+  }, [persistPlayback]);
 
   return (
     <MusicContext.Provider value={{

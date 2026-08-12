@@ -1,14 +1,15 @@
 "use client";
 import { useMemo } from 'react';
 import { useTheme } from './ThemeProvider';
-import { deterministicUnit } from '@/lib/deterministic-random';
+import { deterministicCss, deterministicUnit } from '@/lib/deterministic-random';
 
 interface Petal {
   id: number;
   left: string;
-  size: number;
-  duration: number;
-  delay: number;
+  width: string;
+  height: string;
+  duration: string;
+  delay: string;
 }
 
 export default function Sakura() {
@@ -16,10 +17,11 @@ export default function Sakura() {
   const petals = useMemo<Petal[]>(() => {
     const generated = Array.from({ length: siteTheme === 'minimal' ? 16 : 40 }).map((_, i) => ({
       id: i,
-      left: `${deterministicUnit(i, 0) * 100}%`,
-      size: 8 + deterministicUnit(i, 1) * 12, // 8px 到 20px 大小的花瓣
-      duration: 6 + deterministicUnit(i, 2) * 8, // 飘落时间 6-14 秒
-      delay: deterministicUnit(i, 3) * -15, // 随机错开下落时间
+      left: deterministicCss(deterministicUnit(i, 0) * 100, '%'),
+      width: deterministicCss(8 + deterministicUnit(i, 1) * 12, 'px'),
+      height: deterministicCss((8 + deterministicUnit(i, 1) * 12) * 1.2, 'px'),
+      duration: deterministicCss(6 + deterministicUnit(i, 2) * 8, 's'),
+      delay: deterministicCss(deterministicUnit(i, 3) * -15, 's'),
     }));
     return generated;
   }, [siteTheme]);
@@ -41,12 +43,12 @@ export default function Sakura() {
           className={`site-effect-sakura absolute top-0 ${siteTheme === 'minimal' ? 'bg-pink-300/60 shadow-none' : 'bg-pink-300/70 shadow-[0_0_5px_rgba(255,182,193,0.6)]'}`}
           style={{
             left: p.left,
-            width: `${p.size}px`,
-            height: `${p.size * 1.2}px`,
+            width: p.width,
+            height: p.height,
             // 樱花特有的圆角形状
             borderRadius: '100% 0 100% 0',
-            animation: `sakuraFall ${p.duration}s linear infinite`,
-            animationDelay: `${p.delay}s`,
+            animation: `sakuraFall ${p.duration} linear infinite`,
+            animationDelay: p.delay,
           }}
         ></div>
       ))}

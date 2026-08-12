@@ -1,6 +1,5 @@
 import 'katex/dist/katex.min.css';
 import type { Metadata } from "next";
-import { connection } from 'next/server';
 import { Geist, Geist_Mono, Noto_Serif_SC } from "next/font/google";
 import "./globals.css";
 import "./admin.css";
@@ -33,9 +32,13 @@ const notoSerif = Noto_Serif_SC({
 
 export async function generateMetadata(): Promise<Metadata> {
   const runtimeConfig = getPublicRuntimeSiteConfig();
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
   return {
+    metadataBase: new URL(siteUrl),
     title: runtimeConfig.title,
     description: runtimeConfig.bio,
+    alternates: { canonical: '/' },
+    openGraph: { type: 'website', url: '/', title: runtimeConfig.title, description: runtimeConfig.bio, images: runtimeConfig.defaultPostCover ? [runtimeConfig.defaultPostCover] : [] },
     icons: {
       icon: runtimeConfig.faviconUrl,
       apple: runtimeConfig.faviconUrl,
@@ -44,7 +47,6 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  await connection();
   const runtimeConfig = getPublicRuntimeSiteConfig();
 
   return (

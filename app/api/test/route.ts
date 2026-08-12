@@ -1,4 +1,3 @@
-export const runtime = 'nodejs';
-export async function GET() {
-  return new Response("喵！我能通！", { status: 200 });
-}
+// Kept as an explicit tombstone so rolling deployments and stale Next.js route
+// manifests do not retain the former public connectivity probe.
+export function GET() { return new Response('Not found', { status: 404 }); }

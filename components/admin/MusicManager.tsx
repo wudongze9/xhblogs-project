@@ -52,7 +52,7 @@ export default function MusicManager({ initialIds }: { initialIds: string[] }) {
     }
   }
 
-  useEffect(() => { loadSongs(initialIds); }, []);
+  useEffect(() => { loadSongs(initialIds); }, [initialIds]);
   useEffect(() => () => audioRef.current?.pause(), []);
 
   async function addSongs() {
@@ -110,7 +110,14 @@ export default function MusicManager({ initialIds }: { initialIds: string[] }) {
   }
 
   function stopPreview() {
-    audioRef.current?.pause(); audioRef.current = null; setPreviewId(null);
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    }
+    audioRef.current = null;
+    setPreviewId(null);
   }
 
   async function remove(id: string) {
@@ -121,13 +128,40 @@ export default function MusicManager({ initialIds }: { initialIds: string[] }) {
     if (!await persist(next, '歌曲已删除并自动发布')) setIds(previous);
   }
 
-  function togglePreview(song: Song) {
+  async function togglePreview(song: Song) {
     if (!song.url) return setMessage('这首歌曲没有可用的试听地址');
     if (previewId === song.id) return stopPreview();
     stopPreview();
-    const audio = new Audio(song.url); audio.volume = .7; audioRef.current = audio; setPreviewId(song.id);
-    audio.addEventListener('ended', () => setPreviewId(null), { once: true });
-    audio.play().catch(() => { setPreviewId(null); setMessage('浏览器或音乐源阻止了试听'); });
+    setMessage('');
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.volume = .7;
+    audio.src = song.url;
+    audioRef.current = audio;
+    setPreviewId(song.id);
+
+    const finish = () => {
+      if (audioRef.current === audio) {
+        audioRef.current = null;
+        setPreviewId(null);
+      }
+    };
+    audio.addEventListener('ended', finish, { once: true });
+
+    try {
+      await audio.play();
+    } catch (error) {
+      finish();
+      const mediaCode = audio.error?.code;
+      const reason = error instanceof DOMException ? error.name : '';
+      if (reason === 'NotAllowedError') {
+        setMessage('浏览器禁止了音频播放，请允许本站播放声音后重试');
+      } else if (mediaCode === MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
+        setMessage('浏览器不支持当前歌曲的音频格式');
+      } else {
+        setMessage('歌曲源暂时无法播放，请稍后重试');
+      }
+    }
   }
 
   async function persist(nextIds: string[], successMessage: string) {
@@ -160,7 +194,7 @@ export default function MusicManager({ initialIds }: { initialIds: string[] }) {
           const song = songs[id] || { id };
           return <article key={id} className="flex flex-col gap-4 border-b border-[var(--xh-admin-border)] p-4 last:border-0 sm:flex-row sm:items-center">
             <div className="flex min-w-0 flex-1 items-center gap-4"><div className="w-8 shrink-0 text-center text-sm font-black text-[var(--xh-admin-subtle)]">{String(index + 1).padStart(2, '0')}</div>{song.cover ? <img src={song.cover} alt="" className="h-18 w-18 shrink-0 rounded-2xl object-cover"/> : <div className="h-18 w-18 shrink-0 animate-pulse rounded-2xl admin-bg-muted"/>}<div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><h2 className="truncate font-black">{song.error ? '歌曲暂时不可用' : song.name || `歌曲 ${id}`}</h2>{index === 0 && <StatusBadge tone="accent">默认播放</StatusBadge>}</div><p className="mt-1 truncate text-xs text-[var(--xh-admin-subtle)]">{song.artist || `网易云 ID：${id}`}</p></div></div>
-            <div className="flex flex-wrap items-center justify-end gap-1"><AdminButton variant="ghost" onClick={() => togglePreview(song)} disabled={!song.url || saving}>{previewId === id ? <Pause size={14} /> : <Play size={14} />}{previewId === id ? '停止' : '试听'}</AdminButton><AdminButton variant="ghost" onClick={() => void pin(id)} disabled={index === 0 || saving}><Pin size={14} />置顶</AdminButton><AdminButton variant="ghost" onClick={() => void move(index, -1)} disabled={index === 0 || saving}><ArrowUp size={14} /></AdminButton><AdminButton variant="ghost" onClick={() => void move(index, 1)} disabled={index === ids.length - 1 || saving}><ArrowDown size={14} /></AdminButton><AdminButton variant="ghost" className="text-[var(--xh-admin-danger)]" onClick={() => void remove(id)} disabled={saving}><Trash2 size={14} />删除</AdminButton></div>
+            <div className="flex flex-wrap items-center justify-end gap-1"><AdminButton variant="ghost" onClick={() => void togglePreview(song)} disabled={!song.url || saving}>{previewId === id ? <Pause size={14} /> : <Play size={14} />}{previewId === id ? '停止' : '试听'}</AdminButton><AdminButton variant="ghost" onClick={() => void pin(id)} disabled={index === 0 || saving}><Pin size={14} />置顶</AdminButton><AdminButton variant="ghost" onClick={() => void move(index, -1)} disabled={index === 0 || saving}><ArrowUp size={14} /></AdminButton><AdminButton variant="ghost" onClick={() => void move(index, 1)} disabled={index === ids.length - 1 || saving}><ArrowDown size={14} /></AdminButton><AdminButton variant="ghost" className="text-[var(--xh-admin-danger)]" onClick={() => void remove(id)} disabled={saving}><Trash2 size={14} />删除</AdminButton></div>
           </article>;
         })}
       </AdminCard>

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import ProfileEditor from '@/components/admin/ProfileEditor';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
+export const instant = false;
 import { getEditableProfile } from '@/lib/site-config-store';
 import { AdminPage, PageHeader } from '@/components/admin/AdminUI';
 

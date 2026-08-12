@@ -32,7 +32,6 @@ type AlbumSummary = { id: string; title: string; description: string; cover: str
 export default function HomeThemeRouter({
   children,
   posts,
-  searchPosts,
   album,
   postCount,
   chatterCount,
@@ -42,7 +41,6 @@ export default function HomeThemeRouter({
 }: {
   children: ReactNode;
   posts: HomePost[];
-  searchPosts: HomePost[];
   album: AlbumSummary;
   postCount: number;
   chatterCount: number;
@@ -52,10 +50,10 @@ export default function HomeThemeRouter({
 }) {
   const { siteTheme } = useTheme();
   if (siteTheme === 'fantasy') return children;
-  return <MinimalHome posts={posts} searchPosts={searchPosts} album={album} postCount={postCount} chatterCount={chatterCount} photoCount={photoCount} feedItems={feedItems} guestbookMessages={guestbookMessages} />;
+  return <MinimalHome posts={posts} album={album} postCount={postCount} chatterCount={chatterCount} photoCount={photoCount} feedItems={feedItems} guestbookMessages={guestbookMessages} />;
 }
 
-function MinimalHome({ posts, searchPosts, album, postCount, chatterCount, photoCount, feedItems, guestbookMessages }: Omit<Parameters<typeof HomeThemeRouter>[0], 'children'>) {
+function MinimalHome({ posts, album, postCount, chatterCount, photoCount, feedItems, guestbookMessages }: Omit<Parameters<typeof HomeThemeRouter>[0], 'children'>) {
   const config = useSiteConfig();
   const { isDark, toggleTheme, siteTheme, setSiteTheme } = useTheme();
   const featured = posts[0];
@@ -90,7 +88,7 @@ function MinimalHome({ posts, searchPosts, album, postCount, chatterCount, photo
           </svg>
         </div>
         <div className="absolute inset-x-0 top-[68px] z-10 mx-auto w-full max-w-2xl px-4">
-          <SearchBar posts={searchPosts} variant="minimal" />
+          <SearchBar variant="minimal" />
         </div>
       </section>
 

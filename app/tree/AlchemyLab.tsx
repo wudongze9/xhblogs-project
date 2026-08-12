@@ -49,14 +49,14 @@ export default function AlchemyLab({ overview }: { overview: TreeOverview }) {
   }, [creative]);
 
   return <section className="alchemy-workspace" aria-labelledby="alchemy-title">
-    <header className="tree-stage-heading"><div><span className="tree-kicker">MEMORY ALCHEMY</span><h2 id="alchemy-title"><FlaskConical />记忆炼金室</h2><p>{overview.month} 的文章、杂谈与说说，被封存在会呼吸的记忆瓶中。</p></div><span className="tree-stage-count">{creative.length} 份记忆</span></header>
+    <header className="tree-stage-heading"><div><span className="tree-kicker">MEMORY CRYSTAL NURSERY</span><h2 id="alchemy-title"><FlaskConical />忆晶培育舱</h2><p>{overview.month} 的文章、杂谈与说说，在这里凝结为会呼吸的忆晶。</p></div><span className="tree-stage-count">{creative.length} 枚忆晶</span></header>
 
     <div className="alchemy-cabinet">
-      <div className="alchemy-cabinet-top"><span>LINGJING · MEMORY CABINET</span><i /></div>
+      <div className="alchemy-cabinet-top"><span>YIHANG · MEMORY CRYSTAL VAULT</span><i /></div>
       {shelves.length ? shelves.map((records, shelfIndex) => <div className="alchemy-shelf-row" key={`${overview.month}-${shelfIndex}`}>
         <div className="alchemy-flasks">{records.map(record => <MemoryFlask key={record.id} record={record} />)}</div>
         <div className="alchemy-wood-shelf"><i /><i /></div>
-      </div>) : <div className="alchemy-empty"><Sparkles /><strong>这一卷还没有封存记忆</strong><p>发布文章、杂谈或说说后，第一只炼金瓶会自动出现在书架上。</p><div className="empty-shelf"><i /><i /><i /></div></div>}
+      </div>) : <div className="alchemy-empty"><Sparkles /><strong>本月还没有凝结忆晶</strong><p>发布文章、杂谈或说说后，第一枚忆晶会自动出现在培育架上。</p><div className="empty-shelf"><i /><i /><i /></div></div>}
 
       {messages.length > 0 && <aside className="alchemy-notes" aria-label="访客便签"><span className="tree-kicker">VISITOR NOTES</span><div>{messages.map((record, index) => <VisitorNote key={record.id} record={record} index={index} />)}</div></aside>}
     </div>

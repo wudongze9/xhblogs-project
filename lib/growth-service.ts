@@ -80,9 +80,9 @@ function levelTitle(level: number) {
   if (level >= 20) return '贤者舰长';
   if (level >= 10) return '星曜指挥官';
   if (level >= 5) return '矩阵构筑师';
-  if (level >= 3) return '魔药调配员';
-  if (level >= 2) return '炼金术士';
-  return '见习术士';
+  if (level >= 3) return '忆晶培育员';
+  if (level >= 2) return '记忆领航员';
+  return '见习航记员';
 }
 
 const missionLabels: Record<DailyMissionKey, string> = {
@@ -147,7 +147,7 @@ export function recordGuestbookReview(messageId: string, reviewedAt = now()) {
 
 type Definition = { id: string; title: string; group: TreeAchievement['group']; condition: string; target: number; tier: number };
 const definitions: Definition[] = [
-  ...[[1,'见习术士'],[2,'初级刻印'],[3,'魔药调配员'],[5,'矩阵构筑师'],[10,'中级大师'],[15,'星曜魔导'],[20,'贤者之证'],[30,'深空领航'],[40,'深渊守望'],[50,'真理造物主']].map(([target,title],index) => ({ id:`lvl-${target}`, title:String(title), group:'level' as const, condition:`总资质等级达到 Lv.${target}`, target:Number(target), tier:index+1 })),
+  ...[[1,'见习航记员'],[2,'忆晶刻印'],[3,'忆晶培育员'],[5,'矩阵构筑师'],[10,'星图编录师'],[15,'星曜领航官'],[20,'航史认证'],[30,'深空领航'],[40,'深渊守望'],[50,'真理造物主']].map(([target,title],index) => ({ id:`lvl-${target}`, title:String(title), group:'level' as const, condition:`总资质等级达到 Lv.${target}`, target:Number(target), tier:index+1 })),
   ...[[10,'初学乍练'],[50,'渐入佳境'],[100,'百篇达成'],[150,'笔耕不辍'],[200,'二百硕果'],[250,'文如泉涌'],[300,'三百大观'],[400,'著作等身'],[450,'言为心声'],[500,'真理之卷']].flatMap(([target,title],index) => ([
     { id:`post-${target}`, title:String(title), group:'post' as const, condition:`累计发布 ${target} 篇文章`, target:Number(target), tier:index+1 },
     { id:`chatter-${target}`, title:String(title), group:'chatter' as const, condition:`累计发布 ${target} 篇杂谈`, target:Number(target), tier:index+1 },

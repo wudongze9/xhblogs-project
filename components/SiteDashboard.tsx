@@ -65,7 +65,7 @@ export default function SiteDashboard() {
         </div>
 
         {/* 备案信息 (🌟 从 siteConfig 读取链接和名称) */}
-        {siteConfig.icpConfig && (
+        {siteConfig.icpConfig?.name?.trim() && siteConfig.icpConfig?.link?.trim() ? (
           <a
             href={siteConfig.icpConfig.link}
             target="_blank"
@@ -74,7 +74,7 @@ export default function SiteDashboard() {
           >
             {siteConfig.icpConfig.name}
           </a>
-        )}
+        ) : null}
 
       </div>
     </div>

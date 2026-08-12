@@ -3,14 +3,14 @@
 import { useMemo } from 'react';
 import { useSiteConfig } from './SiteConfigProvider';
 import { useTheme } from './ThemeProvider';
-import { deterministicUnit } from '@/lib/deterministic-random';
+import { deterministicCss, deterministicUnit } from '@/lib/deterministic-random';
 
 interface DanmakuItem {
   id: number;
   text: string;
-  top: number;
-  duration: number;
-  delay: number;
+  top: string;
+  duration: string;
+  delay: string;
 }
 
 export default function DanmakuBackground() {
@@ -29,9 +29,9 @@ export default function DanmakuBackground() {
         text: list[Math.floor(deterministicUnit(i, 0) * list.length)],
         // 现在容器本身只有 30vh 高，这里的 0-100% 就是在这个 30vh 内部随机
         // 我们留一点边距 10-90，防止字被切掉一半
-        top: deterministicUnit(i, 1) * 80 + 10,
-        duration: deterministicUnit(i, 2) * 20 + 25,
-        delay: deterministicUnit(i, 3) * 20,
+        top: deterministicCss(deterministicUnit(i, 1) * 80 + 10, '%'),
+        duration: deterministicCss(deterministicUnit(i, 2) * 20 + 25, 's'),
+        delay: deterministicCss(deterministicUnit(i, 3) * 20, 's'),
       });
     }
     return generatedDanmakus;
@@ -46,9 +46,9 @@ export default function DanmakuBackground() {
           key={item.id}
           className={`site-effect-danmaku absolute whitespace-nowrap font-bold tracking-wider select-none ${siteTheme === 'minimal' ? 'text-stone-600/10 dark:text-stone-100/[0.06] text-sm' : 'text-white/30 dark:text-white/10 text-lg'}`}
           style={{
-            top: `${item.top}%`,
+            top: item.top,
             right: '-100%',
-            animation: `float-left ${item.duration}s linear ${item.delay}s infinite`,
+            animation: `float-left ${item.duration} linear ${item.delay} infinite`,
           }}
         >
           {item.text}

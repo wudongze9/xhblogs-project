@@ -85,7 +85,7 @@ function FantasyNavbar() {
     { name: '归档', href: '/timeline' },
     { name: '照片墙', href: '/photowall' },
     { name: '音乐', href: '/music' },
-    { name: '灵境', href: '/tree' },
+    { name: '忆航', href: '/tree' },
     { name: '说说', href: '/moments' },
     { name: '杂谈', href: '/chatter' },
     { name: '留言', href: '/guestbook' },
@@ -230,7 +230,7 @@ function MinimalNavbar() {
   const [open, setOpen] = useState(false);
   const links = [
     ['首页', '/'], ['项目', '/projects'], ['归档', '/timeline'], ['照片墙', '/photowall'],
-    ['音乐', '/music'], ['灵境', '/tree'], ['说说', '/moments'], ['杂谈', '/chatter'], ['留言', '/guestbook'],
+    ['音乐', '/music'], ['忆航', '/tree'], ['说说', '/moments'], ['杂谈', '/chatter'], ['留言', '/guestbook'],
     ['友链', '/friends'], ['关于', '/about'],
   ];
 

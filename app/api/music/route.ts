@@ -1,94 +1,32 @@
-﻿import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server';
 
 const NET_EASE_HEADERS = {
-  'User-Agent':
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/121 Safari/537.36',
   Referer: 'https://music.163.com/',
-}
+};
+type DetailSong={id:number;name?:string;ar?:Array<{name?:string}>;artists?:Array<{name?:string}>;al?:{picUrl?:string};album?:{picUrl?:string}};
+type SongResult={id:string;name?:string;artist?:string;author?:string;cover?:string;pic?:string;url?:string;lrc?:string;error?:string};
 
-type SongResult = {
-  id: string
-  name?: string
-  artist?: string
-  author?: string
-  cover?: string
-  pic?: string
-  url?: string
-  lrc?: string
-  error?: string
-}
+async function fetchJson(url:string){const response=await fetch(url,{headers:NET_EASE_HEADERS,signal:AbortSignal.timeout(8_000),next:{revalidate:3600}});if(!response.ok)throw new Error(`upstream_${response.status}`);return response.json();}
 
-async function fetchWithRetry(url: string, attempts = 2): Promise<Response> {
-  let lastError: unknown
-
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    try {
-      return await fetch(url, {
-        headers: NET_EASE_HEADERS,
-        signal: AbortSignal.timeout(8000),
-      })
-    } catch (error) {
-      lastError = error
-      if (attempt + 1 < attempts) {
-        await new Promise((resolve) => setTimeout(resolve, 250))
-      }
-    }
+export async function GET(request:NextRequest){
+  const raw=request.nextUrl.searchParams.get('ids')||'';
+  const ids=[...new Set(raw.split(',').map(id=>id.trim()).filter(id=>/^\d{1,20}$/.test(id)))].slice(0,50);
+  if(!ids.length)return NextResponse.json({error:'Missing or invalid ids parameter'},{status:400});
+  try{
+    const c=encodeURIComponent(JSON.stringify(ids.map(id=>({id:Number(id)}))));
+    const detail=await fetchJson(`https://music.163.com/api/v3/song/detail?c=${c}`) as {code?:number;songs?:DetailSong[]};
+    if(detail.code!==200||!Array.isArray(detail.songs))throw new Error(`detail_${detail.code||'invalid'}`);
+    const byId=new Map(detail.songs.map(song=>[String(song.id),song]));
+    const results:SongResult[]=await Promise.all(ids.map(async id=>{
+      const song=byId.get(id);if(!song)return{id,error:'not_found'};
+      const artist=song.ar?.[0]?.name||song.artists?.[0]?.name||'未知歌手';const cover=song.al?.picUrl||song.album?.picUrl||'';
+      let lrc='';try{const lyric=await fetchJson(`https://music.163.com/api/song/lyric?id=${id}&lv=-1&kv=-1&tv=-1`) as {lrc?:{lyric?:string}};lrc=lyric.lrc?.lyric||''}catch{}
+      return{id,name:song.name||`歌曲 ${id}`,artist,author:artist,cover,pic:cover,url:`/api/music/stream/${id}`,lrc};
+    }));
+    return NextResponse.json(results,{headers:{'Cache-Control':'public, max-age=300, stale-while-revalidate=3600'}});
+  }catch(error){
+    console.warn(JSON.stringify({event:'music.metadata.failed',reason:error instanceof Error?error.message:'unknown'}));
+    return NextResponse.json(ids.map(id=>({id,error:'temporarily_unavailable'})),{status:502});
   }
-
-  throw lastError
-}
-
-export async function GET(request: NextRequest) {
-  const ids = request.nextUrl.searchParams.get('ids')
-  if (!ids) {
-    return NextResponse.json({ error: 'Missing ids parameter' }, { status: 400 })
-  }
-
-  const songIds = ids.split(',').map((id) => id.trim()).filter(Boolean)
-
-  const results: SongResult[] = await Promise.all(
-    songIds.map(async (songId): Promise<SongResult> => {
-      try {
-        const [detailRes, lrcRes] = await Promise.all([
-          fetchWithRetry(`https://music.163.com/api/song/detail/?id=${songId}&ids=[${songId}]`),
-          fetchWithRetry(`https://music.163.com/api/song/lyric?id=${songId}&lv=-1&kv=-1&tv=-1`).catch(() => null),
-        ])
-
-        const detail = await detailRes.json()
-        const song = detail.songs?.[0]
-
-        if (!song) {
-          return { id: songId, error: 'not_found' }
-        }
-
-        let lrcText = ''
-        if (lrcRes && lrcRes.ok) {
-          try {
-            const lrcData = await lrcRes.json()
-            lrcText = lrcData.lrc?.lyric || ''
-          } catch {
-            /* 歌词可选，失败不影响主流程 */
-          }
-        }
-
-        const artistName = song.artists?.[0]?.name || '未知歌手'
-
-        return {
-          id: songId,
-          name: song.name,
-          artist: artistName,
-          author: artistName,
-          cover: song.album?.picUrl || '',
-          pic: song.album?.picUrl || '',
-          url: `https://music.163.com/song/media/outer/url?id=${songId}.mp3`,
-          lrc: lrcText,
-        }
-      } catch {
-        console.warn(`[api/music] 歌曲 ${songId} 暂时不可用`)
-        return { id: songId, error: 'temporarily_unavailable' }
-      }
-    }),
-  )
-
-  return NextResponse.json(results)
 }

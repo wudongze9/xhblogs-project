@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import { MapPin, MessageSquare, Clock, Sparkles, Search, ArrowDownAZ, ArrowUpZA, ChevronLeft, ChevronRight, Ghost } from 'lucide-react';
 import MomentComments from '../../components/MomentComments';
@@ -8,10 +8,9 @@ import type { ContentEntry } from '@/lib/cms-types';
 
 type MomentItem = ContentEntry & { id: string };
 
-function timeAgo(dateStr: string) {
+function timeAgo(dateStr: string, nowMs: number) {
   const date = new Date(dateStr);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+  const diffInSeconds = Math.floor((nowMs - date.getTime()) / 1000);
   if (diffInSeconds < 60) return '刚刚';
   if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)} 分钟前`;
   if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)} 小时前`;
@@ -19,6 +18,8 @@ function timeAgo(dateStr: string) {
 }
 
 export default function MomentList({ moments, authorName, avatarUrl }: { moments: MomentItem[]; authorName: string; avatarUrl: string }) {
+  const [nowMs,setNowMs]=useState(0);
+  useEffect(()=>{const update=()=>setNowMs(Date.now());update();const timer=setInterval(update,60_000);return()=>clearInterval(timer)},[]);
   const [openCommentId, setOpenCommentId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
@@ -110,7 +111,7 @@ export default function MomentList({ moments, authorName, avatarUrl }: { moments
         </div>
         <div className="flex flex-col">
           <h3 className="text-base md:text-lg font-black text-[#576b95] dark:text-[#7f99cc] tracking-wide">{authorName}</h3>
-          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {timeAgo(moment.date)}</div>
+          <div className="flex items-center gap-1.5 md:gap-2 text-[10px] md:text-[11px] text-slate-400 font-bold mt-0.5 md:mt-1"><Clock size={10} className="md:w-3 md:h-3" /> {nowMs ? timeAgo(moment.date,nowMs) : moment.date.split('T')[0]}</div>
         </div>
       </div>
 

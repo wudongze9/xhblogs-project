@@ -1,0 +1,18 @@
+[Unit]
+Description=XHBlogs monthly restore-point verification
+After=xhblogs-backup.service
+
+[Service]
+Type=oneshot
+User=xhblogs
+Group=xhblogs
+WorkingDirectory=/srv/xhblogs
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/xhblogs.env
+ExecStart=/bin/sh -c 'latest=$(find "$XHBLOGS_DATA_DIR/backups" -maxdepth 1 -type d -name "restore-point-*" | sort | tail -n 1); test -n "$latest" && /usr/local/bin/node /srv/xhblogs/scripts/verifyRestorePoint.mjs "$latest"'
+NoNewPrivileges=true
+PrivateTmp=true
+UMask=0077
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/var/lib/xhblogs

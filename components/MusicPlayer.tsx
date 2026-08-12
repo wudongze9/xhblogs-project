@@ -56,7 +56,7 @@ export default function CloudPlayer({ songIds }: { songIds: string[] }) {
         const fetchPromises = songIds.map(id =>
           fetch(`https://api.injahow.cn/meting/?server=netease&type=song&id=${id}`)
             .then(res => { if (!res.ok) throw new Error("API 异常"); return res.json(); })
-            .catch(err => null)
+            .catch(() => null)
         );
         const results = await Promise.all(fetchPromises);
         const mergedPlaylist = results
@@ -82,7 +82,7 @@ export default function CloudPlayer({ songIds }: { songIds: string[] }) {
           }
           setIsLoading(false);
         }
-      } catch (error) {
+      } catch {
         if (isMounted) {
           setCurrentLyric("云端连接失败，请检查网络");
           setIsLoading(false);
@@ -120,7 +120,7 @@ export default function CloudPlayer({ songIds }: { songIds: string[] }) {
       setTimeout(() => audioRef.current?.play().catch(() => setIsPlaying(false)), 150);
     }
     return () => { isMounted = false; };
-  }, [currentIndex, playlist]);
+  }, [currentIndex, isPlaying, playlist]);
 
   useEffect(() => {
     setDisplayedLyric("");

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import SettingsEditor from '@/components/admin/SettingsEditor';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
+export const instant = false;
 import { getAssistantSecretStatus, getRuntimeSiteConfig } from '@/lib/site-config-store';
 
 export default async function Page() {

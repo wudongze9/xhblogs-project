@@ -6,6 +6,7 @@ import Database from 'better-sqlite3';
 import { cache } from 'react';
 import { siteConfig, type SiteConfig } from '@/siteConfig';
 import type { EditableProfile } from './profile-schema';
+import { decryptSecret, encryptSecret, hasSecretEncryptionKey, isEncryptedSecret } from './secret-envelope';
 
 type ProfileRow = {
   author_name: string;
@@ -69,6 +70,20 @@ database.exec(`
   CREATE TABLE IF NOT EXISTS site_migrations (
     name TEXT PRIMARY KEY,
     applied_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS ai_usage_windows (
+    bucket TEXT NOT NULL, subject_hash TEXT NOT NULL, request_count INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL, PRIMARY KEY(bucket, subject_hash)
+  );
+  CREATE TABLE IF NOT EXISTS ai_request_metrics (
+    request_id TEXT PRIMARY KEY, provider TEXT NOT NULL, model TEXT NOT NULL,
+    duration_ms INTEGER NOT NULL, outcome TEXT NOT NULL, degraded_reason TEXT,
+    input_tokens INTEGER, output_tokens INTEGER, created_at TEXT NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS login_rate_limits (
+    address_hash TEXT PRIMARY KEY, attempt_count INTEGER NOT NULL,
+    reset_at INTEGER NOT NULL, updated_at INTEGER NOT NULL
   );
 
   CREATE INDEX IF NOT EXISTS admin_sessions_expiry_idx
@@ -168,6 +183,22 @@ const migrateDefaultMusicPlaylist = database.transaction(() => {
 });
 
 migrateDefaultMusicPlaylist.immediate();
+
+const removeDemoIcpConfig = database.transaction(() => {
+  const migrationName = 'remove-demo-icp-v1';
+  if (database.prepare('SELECT 1 FROM site_migrations WHERE name = ?').get(migrationName)) return;
+  const row = database.prepare('SELECT config_json FROM site_settings WHERE id = 1').get() as SettingsRow;
+  const storedConfig = parseJson<Partial<SiteConfig>>(row.config_json, {});
+  const icp = storedConfig.icpConfig;
+  if (icp?.name === '萌ICP备 20260240号' && icp.link === 'https://icp.gov.moe/?keyword=20260240') {
+    database.prepare('UPDATE site_settings SET config_json = ?, updated_at = ? WHERE id = 1')
+      .run(JSON.stringify({ ...storedConfig, icpConfig: { name: '', link: '' } }), new Date().toISOString());
+  }
+  database.prepare('INSERT INTO site_migrations(name, applied_at) VALUES (?, ?)')
+    .run(migrationName, new Date().toISOString());
+});
+
+removeDemoIcpConfig.immediate();
 
 function parseJson<T>(value: string, fallback: T): T {
   try {
@@ -292,6 +323,16 @@ export function deleteAdminSessionRecord(tokenHash: string) {
   database.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').run(tokenHash);
 }
 
+export function checkLoginRateLimit(addressHash: string, now = Date.now()) {
+  database.prepare('DELETE FROM login_rate_limits WHERE reset_at <= ?').run(now);
+  const row=database.prepare('SELECT attempt_count FROM login_rate_limits WHERE address_hash=? AND reset_at>?').get(addressHash,now) as {attempt_count:number}|undefined;
+  return (row?.attempt_count||0)>=5;
+}
+export function recordLoginFailure(addressHash:string,now=Date.now()) {
+  database.prepare('INSERT INTO login_rate_limits(address_hash,attempt_count,reset_at,updated_at) VALUES (?,1,?,?) ON CONFLICT(address_hash) DO UPDATE SET attempt_count=CASE WHEN reset_at<=excluded.updated_at THEN 1 ELSE attempt_count+1 END,reset_at=CASE WHEN reset_at<=excluded.updated_at THEN excluded.reset_at ELSE reset_at END,updated_at=excluded.updated_at').run(addressHash,now+15*60*1000,now);
+}
+export function clearLoginFailures(addressHash:string){database.prepare('DELETE FROM login_rate_limits WHERE address_hash=?').run(addressHash);}
+
 export function getSiteDatabase() {
   return database;
 }
@@ -342,8 +383,9 @@ function normalizeProvider(value: string): AssistantProvider {
 }
 
 export function getAssistantRuntimeConfig(): AssistantRuntimeConfig {
-  const storedApiKey = getStoredSecret(assistantSecretKeys.apiKey)
+  const storedValue = getStoredSecret(assistantSecretKeys.apiKey)
     || getStoredSecret(assistantSecretKeys.legacyApiKey);
+  const storedApiKey = storedValue ? decryptSecret(storedValue) : '';
   const environmentApiKey = process.env.AI_API_KEY?.trim()
     || process.env.GEMINI_API_KEY?.trim()
     || process.env.OPENAI_API_KEY?.trim()
@@ -384,11 +426,41 @@ export function updateAssistantConfiguration(input: {
     setStoredSecret(assistantSecretKeys.provider, input.provider);
     setStoredSecret(assistantSecretKeys.baseUrl, input.baseUrl);
     setStoredSecret(assistantSecretKeys.modelId, input.modelId);
-    if (input.apiKey?.trim()) setStoredSecret(assistantSecretKeys.apiKey, input.apiKey);
+    if (input.apiKey?.trim()) setStoredSecret(assistantSecretKeys.apiKey, encryptSecret(input.apiKey.trim()));
     database.prepare('DELETE FROM site_secrets WHERE key = ?').run(assistantSecretKeys.legacyApiKey);
   });
   update.immediate();
   return getAssistantSecretStatus();
+}
+
+export function migrateAssistantSecretEncryption() {
+  if (!hasSecretEncryptionKey()) return false;
+  const value = getStoredSecret(assistantSecretKeys.apiKey) || getStoredSecret(assistantSecretKeys.legacyApiKey);
+  if (!value || isEncryptedSecret(value)) return false;
+  setStoredSecret(assistantSecretKeys.apiKey, encryptSecret(value));
+  database.prepare('DELETE FROM site_secrets WHERE key = ?').run(assistantSecretKeys.legacyApiKey);
+  return true;
+}
+
+export type AiAdmission = { allowed: true } | { allowed: false; reason: 'visitor_limit' | 'daily_limit' };
+export function admitAiRequest(subjectHash: string, now = new Date()): AiAdmission {
+  const hour = `visitor:${now.toISOString().slice(0, 13)}`;
+  const day = `global:${now.toISOString().slice(0, 10)}`;
+  return database.transaction(() => {
+    database.prepare('DELETE FROM ai_usage_windows WHERE updated_at < ?').run(now.getTime() - 3 * 24 * 60 * 60 * 1000);
+    const visitor = database.prepare('SELECT request_count FROM ai_usage_windows WHERE bucket=? AND subject_hash=?').get(hour, subjectHash) as { request_count: number } | undefined;
+    if ((visitor?.request_count || 0) >= 10) return { allowed: false, reason: 'visitor_limit' } as const;
+    const global = database.prepare('SELECT request_count FROM ai_usage_windows WHERE bucket=? AND subject_hash=?').get(day, 'global') as { request_count: number } | undefined;
+    if ((global?.request_count || 0) >= 500) return { allowed: false, reason: 'daily_limit' } as const;
+    const upsert = database.prepare('INSERT INTO ai_usage_windows(bucket,subject_hash,request_count,updated_at) VALUES (?,?,1,?) ON CONFLICT(bucket,subject_hash) DO UPDATE SET request_count=request_count+1,updated_at=excluded.updated_at');
+    upsert.run(hour, subjectHash, now.getTime()); upsert.run(day, 'global', now.getTime());
+    return { allowed: true } as const;
+  }).immediate();
+}
+
+export function recordAiMetric(input: { requestId: string; provider: string; model: string; durationMs: number; outcome: string; degradedReason?: string; inputTokens?: number; outputTokens?: number }) {
+  database.prepare('INSERT OR REPLACE INTO ai_request_metrics(request_id,provider,model,duration_ms,outcome,degraded_reason,input_tokens,output_tokens,created_at) VALUES (?,?,?,?,?,?,?,?,?)')
+    .run(input.requestId, input.provider, input.model, input.durationMs, input.outcome, input.degradedReason || null, input.inputTokens ?? null, input.outputTokens ?? null, new Date().toISOString());
 }
 
 export function clearAssistantConfiguration() {

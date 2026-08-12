@@ -4,36 +4,18 @@ import {
   isSameOrigin,
   verifyAdminPassword,
 } from '@/lib/admin-auth';
+import { checkLoginRateLimit, clearLoginFailures, recordLoginFailure } from '@/lib/site-config-store';
+import { createHash } from 'node:crypto';
 
 const loginSchema = z.object({
   username: z.string().trim().min(1).max(80),
   password: z.string().min(1).max(512),
 });
 
-const attempts = new Map<string, { count: number; resetAt: number }>();
-const WINDOW_MS = 15 * 60 * 1000;
-const MAX_ATTEMPTS = 5;
-
 function clientAddress(request: Request) {
-  return request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-}
-
-function isRateLimited(address: string) {
-  const now = Date.now();
-  const current = attempts.get(address);
-  if (!current || current.resetAt <= now) {
-    attempts.set(address, { count: 0, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  return current.count >= MAX_ATTEMPTS;
-}
-
-function recordFailure(address: string) {
-  const current = attempts.get(address) || {
-    count: 0,
-    resetAt: Date.now() + WINDOW_MS,
-  };
-  attempts.set(address, { ...current, count: current.count + 1 });
+  const address=request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
+  const salt=process.env.GUESTBOOK_HASH_SALT||process.env.ADMIN_PASSWORD_HASH||'development';
+  return createHash('sha256').update(`${salt}|${address}`).digest('hex');
 }
 
 export async function POST(request: Request) {
@@ -42,7 +24,7 @@ export async function POST(request: Request) {
   }
 
   const address = clientAddress(request);
-  if (isRateLimited(address)) {
+  if (checkLoginRateLimit(address)) {
     return Response.json({ error: '尝试次数过多，请稍后再试' }, { status: 429 });
   }
 
@@ -52,11 +34,11 @@ export async function POST(request: Request) {
   }
 
   if (!verifyAdminPassword(parsed.data.username, parsed.data.password)) {
-    recordFailure(address);
+    recordLoginFailure(address);
     return Response.json({ error: '用户名或密码错误' }, { status: 401 });
   }
 
-  attempts.delete(address);
+  clearLoginFailures(address);
   await createAdminSession();
   return Response.json({ success: true });
 }

@@ -2,6 +2,7 @@ import { redirect } from 'next/navigation';
 import AboutPageEditor from '@/components/admin/AboutPageEditor';
 import { AdminPage, PageHeader } from '@/components/admin/AdminUI';
 import { isAdminAuthenticated } from '@/lib/admin-auth';
+export const instant = false;
 import { getContentBySlug } from '@/lib/cms-store';
 
 export default async function AdminAboutPage() {
