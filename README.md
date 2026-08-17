@@ -205,9 +205,17 @@ docs/                 部署、架构、状态与展示图片
 
 [![Star History Chart](https://api.star-history.com/svg?repos=wudongze9/xhblogs-project&type=Date)](https://star-history.com/#wudongze9/xhblogs-project&Date)
 
+## 致谢与上游项目
+
+本项目基于 [heiehiehi/XinghuisamaBlogs](https://github.com/heiehiehi/XinghuisamaBlogs) 进行二次开发。感谢原作者提供 XHBlogs 的设计与工程基础。
+
+当前版本在原项目基础上继续改造了 SQLite 数据层、原生评论、音乐状态恢复、AI 安全边界、备份恢复、全文搜索、CI，以及「忆航星域 / 忆晶培育舱 / 帝江号档案舰」等功能与视觉体验。
+
+上游项目采用 [CC BY-NC 4.0](https://github.com/heiehiehi/XinghuisamaBlogs/blob/main/LICENSE) 许可。使用和分发本项目时，请同时保留原作者署名、上游项目链接和修改说明，并遵守非商业用途限制。
+
 ## 开源说明
 
-仓库当前 `package.json` 标记为 private，且尚未附带开源许可证。在正式公开复用、接受贡献或允许二次分发前，请先补充合适的 LICENSE，并确认图片、字体、音乐及其他内容素材拥有可公开使用的授权。
+本仓库是基于上游项目的二次开发版本，上游内容继续受 CC BY-NC 4.0 约束。仓库当前尚未附带单独的 LICENSE 文件；在进一步明确新增代码的授权方式前，请勿将本项目用于商业用途，并请确认图片、字体、音乐及其他内容素材拥有相应使用授权。
 
 ---
 
